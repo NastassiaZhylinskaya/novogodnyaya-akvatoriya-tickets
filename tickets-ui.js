@@ -147,31 +147,38 @@ function ilog(text) {
 async function sendTelegram(title, message) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return false;
+  if (!token || !chatId) return 'не настроен';
   try {
     const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text: `${title}\n\n${message}`, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(8000),
     });
-    return r.ok;
-  } catch (e) { return false; }
+    return r.ok ? 'да' : 'HTTP ' + r.status;
+  } catch (e) { return 'ошибка: ' + ((e.cause && e.cause.message) || e.message); }
 }
 
 async function sendNtfy(title, message) {
   const topic = process.env.NTFY_TOPIC;
-  if (!topic) return false;
+  if (!topic) return 'не настроен';
   const server = (process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '');
-  try {
-    const url = `${server}/${encodeURIComponent(topic)}?title=${encodeURIComponent(title)}&priority=5&tags=ticket`;
-    const r = await fetch(url, { method: 'POST', body: message });
-    return r.ok;
-  } catch (e) { return false; }
+  const url = `${server}/${encodeURIComponent(topic)}?title=${encodeURIComponent(title)}&priority=5&tags=ticket`;
+  for (let a = 1; a <= 3; a++) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: message, signal: AbortSignal.timeout(8000) });
+      if (r.ok) return 'да';
+      if (a === 3) return 'HTTP ' + r.status;
+    } catch (e) {
+      if (a === 3) return 'ошибка: ' + ((e.cause && e.cause.message) || e.message);
+    }
+    await new Promise((res) => setTimeout(res, 1000));
+  }
 }
 
 async function notifyAll(title, message) {
   const [tg, ntfy] = await Promise.all([sendTelegram(title, message), sendNtfy(title, message)]);
-  return `telegram=${tg ? 'да' : 'нет'} ntfy=${ntfy ? 'да' : 'нет'}`;
+  return `telegram=${tg} ntfy=${ntfy}`;
 }
 
 async function monitorTick() {
@@ -243,6 +250,7 @@ function internalMonitorStatus() {
     alertsSent: internal.alertsSent,
     lastAlert: internal.lastAlert,
     logLines: internal.lines.length,
+    log: internal.lines.slice(-12),
   };
 }
 

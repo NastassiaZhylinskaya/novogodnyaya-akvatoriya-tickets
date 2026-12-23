@@ -112,9 +112,144 @@ async function getState(force) {
   return scanning;
 }
 
+// ---------- встроенный монитор 9 января (работает на Render круглосуточно, пока сервис не спит) ----------
+// Включается автоматически на Render (RENDER=1) или явно: MONITOR=1 (отключить: MONITOR=0).
+// Уведомления: Telegram (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID), ntfy (NTFY_TOPIC, NTFY_SERVER).
+
+const MONITOR_ON = process.env.MONITOR === '1' || (process.env.MONITOR !== '0' && !!process.env.RENDER);
+const WATCH = [
+  { id: 50873, name: '9 янв 11:00' },
+  { id: 50874, name: '9 янв 15:00' },
+  { id: 50875, name: '9 янв 19:00' },
+];
+const POLL_MS = Math.max(10, Number(process.env.WATCH_INTERVAL_SEC || 20)) * 1000;
+
+const internal = {
+  startedAt: null,
+  lastPollAt: null,
+  lastLine: '',
+  lastControl: null,
+  lastControlAt: 0,
+  alertsSent: 0,
+  lastAlert: null,
+  lines: [],
+};
+
+function logTime() { return new Date().toLocaleString('ru-RU', { hour12: false }); }
+function ilog(text) {
+  const line = `[${logTime()}] ${text}`;
+  internal.lastLine = line;
+  internal.lines.push(line);
+  if (internal.lines.length > 50) internal.lines.shift();
+  console.log(line);
+}
+
+async function sendTelegram(title, message) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return false;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text: `${title}\n\n${message}`, disable_web_page_preview: true }),
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
+async function sendNtfy(title, message) {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic) return false;
+  const server = (process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '');
+  try {
+    const url = `${server}/${encodeURIComponent(topic)}?title=${encodeURIComponent(title)}&priority=5&tags=ticket`;
+    const r = await fetch(url, { method: 'POST', body: message });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
+async function notifyAll(title, message) {
+  const [tg, ntfy] = await Promise.all([sendTelegram(title, message), sendNtfy(title, message)]);
+  return `telegram=${tg ? 'да' : 'нет'} ntfy=${ntfy ? 'да' : 'нет'}`;
+}
+
+async function monitorTick() {
+  const lastAvail = internal.lastAvail || (internal.lastAvail = {});
+  for (const w of WATCH) {
+    try {
+      const p = await fetchJson(`${BASE}${w.id}/places?widgetId=9`);
+      const seats = p.seats || [];
+      const counts = {};
+      for (const s of seats) counts[s.status] = (counts[s.status] || 0) + 1;
+      const avail = seats
+        .filter((s) => s.status === 'AVAILABLE')
+        .map((s) => `${s.address} — ${s.price.value} BYN`)
+        .sort();
+      const prev = lastAvail[w.id];
+
+      if (prev === undefined) {
+        ilog(`${w.name}: свободно ${avail.length} | заблокировано ${counts.UNAVAILABLE || 0} | продано ${counts.PURCHASED || 0}`);
+        if (process.env.TEST_ALERT_ON_START === '1' && w.id === WATCH[0].id) {
+          const res = await notifyAll('Тест алерта (Render)', 'Монитор на сервере запущен и проверяет связь. Сюда придут уведомления о свободных местах на 9 января.');
+          ilog('тестовое уведомление: ' + res);
+        }
+      } else if (prev.join('\n') !== avail.join('\n')) {
+        const added = avail.filter((a) => !prev.includes(a));
+        const removed = prev.filter((a) => !avail.includes(a));
+        if (added.length) {
+          ilog(`!!! ${w.name}: появилось мест — ${added.length}`);
+          added.forEach((a) => ilog(`   + ${a}`));
+          if (removed.length) ilog(`    ${w.name}: ушло мест — ${removed.length}`);
+          const res = await notifyAll(`Появились билеты: ${w.name}`, added.join('\n'));
+          ilog(`    ${w.name}: итого свободно ${avail.length} | уведомления: ${res}`);
+          internal.alertsSent += 1;
+          internal.lastAlert = `${w.name}: появилось ${added.length} мест (${logTime()})`;
+        } else {
+          ilog(`${w.name}: ушло мест — ${removed.length}, итого свободно ${avail.length}`);
+        }
+      }
+      lastAvail[w.id] = avail;
+      internal.lastPollAt = Date.now();
+    } catch (e) {
+      ilog(`${w.name}: ошибка запроса (${e.message})`);
+    }
+  }
+  if (!internal.lastControlAt || Date.now() - internal.lastControlAt > 15 * 60 * 1000) {
+    internal.lastControlAt = Date.now();
+    internal.lastControl = `контроль 9 января: свободно — ${WATCH.map((w) => `${w.name}: ${(lastAvail[w.id] || []).length}`).join(', ')}`;
+    ilog(internal.lastControl);
+  }
+}
+
+function startMonitor() {
+  internal.startedAt = Date.now();
+  ilog(`=== встроенный монитор запущен: ${WATCH.map((w) => w.name).join(', ')} | каждые ${POLL_MS / 1000} c`);
+  const tick = async () => {
+    await monitorTick();
+    setTimeout(tick, POLL_MS);
+  };
+  tick();
+}
+
+function internalMonitorStatus() {
+  const ageSec = internal.lastPollAt ? Math.max(0, Math.round((Date.now() - internal.lastPollAt) / 1000)) : null;
+  return {
+    ok: ageSec !== null && ageSec < Math.max(90, POLL_MS / 1000 * 4),
+    ageSec,
+    lastLine: internal.lastLine,
+    lastControl: internal.lastControl,
+    lastStart: 'встроенный монитор на сервере',
+    alertsSent: internal.alertsSent,
+    lastAlert: internal.lastAlert,
+    logLines: internal.lines.length,
+  };
+}
+
 // ---------- статус монитора (по логу) ----------
 
 function monitorStatus() {
+  if (MONITOR_ON) return internalMonitorStatus();
   let text = '';
   try { text = fs.readFileSync(LOG, 'utf8'); } catch (e) { return { ok: false, ageSec: null, lastLine: 'лог монитора недоступен (на сервере он не запущен)', lastControl: null, lastStart: null, alertsSent: 0, lastAlert: null, logLines: 0 }; }
   const lines = text.split(/\r?\n/).filter(Boolean);
@@ -170,4 +305,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[${new Date().toLocaleString('ru-RU', { hour12: false })}] UI: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+  if (MONITOR_ON) startMonitor();
 });

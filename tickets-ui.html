@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Билеты · Новогодняя акватория</title>
+<style>
+  :root {
+    --bg: #f4f5f8;
+    --card: #ffffff;
+    --text: #141a21;
+    --muted: #6b7280;
+    --line: #e6e8ee;
+    --soft: #f1f3f7;
+    --green: #14833b;
+    --green-bg: #e2f6e9;
+    --amber: #9a5b00;
+    --amber-bg: #fdf0d4;
+    --red: #b3261e;
+    --red-bg: #fde7e5;
+    --blue: #3b5bdb;
+    --blue-bg: #e8edff;
+    --accent: #4f46e5;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(20, 26, 33, .06), 0 8px 24px -18px rgba(20, 26, 33, .35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216;
+      --card: #171b21;
+      --text: #e9ecf1;
+      --muted: #8d96a3;
+      --line: #262c35;
+      --soft: #1d232b;
+      --green: #4ade80;
+      --green-bg: #10321c;
+      --amber: #fbbf24;
+      --amber-bg: #33260a;
+      --red: #f87171;
+      --red-bg: #3a1614;
+      --blue: #93aaff;
+      --blue-bg: #1c2447;
+      --accent: #8b85ff;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .5);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 56px; }
+
+  /* шапка */
+  .top { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 13.5px; }
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 4px var(--green-bg); }
+  .dot.off { background: var(--red); box-shadow: 0 0 0 4px var(--red-bg); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--soft); color: var(--text); white-space: nowrap;
+  }
+  .pill.green { background: var(--green-bg); color: var(--green); }
+  .pill.amber { background: var(--amber-bg); color: var(--amber); }
+  .pill.blue { background: var(--blue-bg); color: var(--blue); }
+  .pill.red { background: var(--red-bg); color: var(--red); }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    transition: .15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* карточки-сводка */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 16px 14px; box-shadow: var(--shadow);
+  }
+  .stat .n { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .t { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .stat.free .n { color: #00c853; }
+  .stat.free.empty .n { color: #e0261c; }
+  @media (prefers-color-scheme: dark) {
+    .stat.free .n { color: #2bff7a; }
+    .stat.free.empty .n { color: #ff5c55; }
+  }
+  .stat .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 12px;
+  }
+  .bar { height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-top: 10px; }
+  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend b { color: var(--text); font-weight: 600; }
+
+  /* статус монитора */
+  .monitor { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .monitor .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .monitor .logline {
+    margin-top: 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted);
+    background: var(--soft); border-radius: 10px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
+  }
+
+  h2 { font-size: 17px; margin: 26px 0 12px; letter-spacing: -.01em; }
+  h2 .count { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+
+  /* карточки сеансов */
+  .sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .session {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+  }
+  .session.watched { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber-bg); }
+  .session .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .session .date { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+  .session .date small { font-weight: 500; color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+  .session .free {
+    font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .session .free.zero { color: #e0261c; font-size: 16px; font-weight: 800; letter-spacing: .01em; }
+  .session .free.has { color: #00c853; font-weight: 800; text-shadow: 0 0 18px rgba(0, 200, 83, .25); }
+  .session .free.has small { color: #00a344; }
+  @media (prefers-color-scheme: dark) {
+    .session .free.zero { color: #ff5c55; }
+    .session .free.has { color: #2bff7a; }
+    .session .free.has small { color: #2bff7a; }
+  }
+  .session .free small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+  .session .meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 12px; padding: 2px 8px; border-radius: 7px; background: var(--soft); color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tag b { color: var(--text); font-weight: 600; }
+  .price-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .price {
+    font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 8px;
+    background: var(--soft); color: var(--text); font-variant-numeric: tabular-nums;
+  }
+  .price b { color: var(--muted); font-weight: 600; }
+  .price.cheap { background: var(--green-bg); color: var(--green); }
+  details summary {
+    cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 600; user-select: none;
+  }
+  details summary::marker { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip {
+    font-size: 11.5px; padding: 3px 7px; border-radius: 7px; background: var(--soft);
+    color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .chip b { color: var(--muted); font-weight: 600; margin-left: 3px; }
+  .empty {
+    background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius);
+    padding: 22px 16px; text-align: center; color: var(--muted);
+  }
+
+  /* таблица всех сеансов */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; text-align: left; font-size: 13px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--line); }
+  td { border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  tr.watched td { background: var(--amber-bg); }
+  td.num { text-align: right; }
+  th.num { text-align: right; }
+  .table-wrap { max-height: 420px; overflow: auto; border-radius: 12px; border: 1px solid var(--line); }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 16px 12px 40px; }
+    h1 { font-size: 20px; }
+    .stat .n { font-size: 24px; }
+    .sessions { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Новогодняя акватория</h1>
+      <div class="sub">Белорусский государственный цирк · Минск · 23 декабря — 17 января</div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="live"><span class="dot" id="liveDot"></span><span id="liveText">загрузка…</span></span>
+      <span class="muted" id="updated">—</span>
+      <button id="refresh" onclick="load(true)" title="Обновить сейчас">↻ Обновить</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat free" id="statFree">
+      <div class="n" id="tFree">—</div>
+      <div class="t">свободно мест</div>
+      <div class="hint" id="tFreeSess">—</div>
+    </div>
+    <div class="stat">
+      <div class="n" id="tUnav">—</div>
+      <div class="t">заблокировано</div>
+      <div class="hint">резерв / брони</div>
+    </div>
+    <div class="stat">
+      <div class="n" id="tSold">—</div>
+      <div class="t">продано</div>
+      <div class="hint" id="tSoldPct">—</div>
+    </div>
+    <div class="stat">
+      <div class="n" id="tTotal">—</div>
+      <div class="t">всего мест</div>
+      <div class="hint" id="tSess">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bar" title="Доля проданных мест"><span id="soldBar" style="width:0%"></span></div>
+    <div class="legend">
+      <span><b id="lgSold">—</b> продано</span>
+      <span><b id="lgUnav">—</b> заблокировано</span>
+      <span><b id="lgFree">—</b> свободно</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="monitor">
+      <div class="row">
+        <span class="pill" id="mPill"><span class="dot" id="mDot"></span><span id="mText">Монитор 9 января</span></span>
+        <span class="muted" id="mDetail">—</span>
+      </div>
+      <div class="row muted" id="mAlerts"></div>
+    </div>
+    <div class="logline" id="mLog"></div>
+  </div>
+
+  <h2>9 января <span class="count">— под наблюдением</span></h2>
+  <div class="sessions" id="watched"></div>
+
+  <h2>Есть свободные места <span class="count" id="freeCount"></span></h2>
+  <div id="freeWrap"></div>
+
+  <h2>Все сеансы <span class="count" id="allCount"></span></h2>
+  <details>
+    <summary>Показать все сеансы таблицей</summary>
+    <div class="table-wrap" style="margin-top:10px">
+      <table>
+        <thead><tr><th>Дата и время</th><th class="num">Свободно</th><th class="num">Заблокировано</th><th class="num">Продано</th></tr></thead>
+        <tbody id="allRows"></tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const MONTH = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+let state = null;
+let lastFetch = 0;
+let tickTimer = null;
+
+function parseLabel(label) {
+  // "12.01.2027 19:00"
+  const m = label.match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}:\d{2})/);
+  if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1], +m[4].slice(0, 2), +m[4].slice(3));
+  return { date: d, dd: m[1], mm: m[2], yyyy: m[3], time: m[4], wd: WD[d.getDay()], mon: MONTH[d.getMonth()] };
+}
+function shortDate(label) {
+  const p = parseLabel(label);
+  if (!p) return label;
+  return p.dd + ' ' + p.mon + ', ' + p.wd + ' · ' + p.time;
+}
+function shortSeat(addr) {
+  return addr
+    .replace(/Сектор:\s*/, 'С')
+    .replace(/Ложа:\s*Центральная/, 'Ложа центр.')
+    .replace(/Ложа:\s*/, 'Ложа ')
+    .replace(/Ряд:\s*/, 'р')
+    .replace(/Место:\s*/, 'м')
+    .replace(/,\s*/g, ' ');
+}
+function plural(n, one, few, many) {
+  const n10 = n % 10, n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return one;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
+  return many;
+}
+function fmtAgo(sec) {
+  if (sec == null) return '—';
+  if (sec < 60) return sec + ' с назад';
+  if (sec < 3600) return Math.round(sec / 60) + ' мин назад';
+  return Math.round(sec / 3600) + ' ч назад';
+}
+function priceTags(prices) {
+  return Object.entries(prices)
+    .sort((a, b) => +a[0] - +b[0])
+    .map(([p, c]) => '<span class="price' + (+p <= 40 ? ' cheap' : '') + '">' + p + ' руб. <b>×' + c + '</b></span>')
+    .join('');
+}
+function seatsDetails(seats, maxOpen) {
+  if (!seats || !seats.length) return '';
+  const MAX = 40;
+  const chips = seats.slice(0, MAX).map(s =>
+    '<span class="chip">' + shortSeat(s.address) + '<b>' + s.price + '</b></span>').join('');
+  const more = seats.length > MAX ? '<div class="muted" style="margin-top:6px">…и ещё ' + (seats.length - MAX) + '</div>' : '';
+  if (maxOpen && seats.length <= maxOpen) return '<div class="chips">' + chips + '</div>' + more;
+  return '<details><summary>Показать места (' + seats.length + ')</summary><div class="chips">' + chips + more + '</div></details>';
+}
+function sessionCard(s, watched) {
+  const p = parseLabel(s.label);
+  const heads = '<div class="head"><div class="date">' +
+    (p ? p.dd + ' ' + p.mon + ', ' + p.wd + ' <small>' + p.time + '</small>' : s.label) +
+    '</div><div class="free ' + (s.available > 0 ? 'has' : 'zero') + '">' +
+    (s.available > 0 ? s.available + '<small>мест</small>' : 'нет мест') + '</div></div>';
+  const meta = '<div class="meta">' +
+    '<span class="tag">заблокировано <b>' + (s.unavailable || 0) + '</b></span>' +
+    '<span class="tag">продано <b>' + (s.purchased || 0) + '</b></span>' +
+    (s.id ? '<span class="tag">№' + s.id + '</span>' : '') + '</div>';
+  const prices = s.available > 0 ? '<div class="price-tags">' + priceTags(s.prices) + '</div>' : '';
+  const details = s.available > 0 ? seatsDetails(s.seats, watched ? 30 : 0) : '';
+  return '<div class="session' + (watched ? ' watched' : '') + '">' + heads + meta + prices + details + '</div>';
+}
+
+function render() {
+  if (!state) return;
+  const j = state;
+  document.getElementById('tFree').textContent = j.totals.available;
+  document.getElementById('statFree').classList.toggle('empty', j.totals.available === 0);
+  const withFree = j.sessions.filter(s => s.available > 0).length;
+  document.getElementById('tFreeSess').textContent = withFree ? 'на ' + withFree + ' ' + plural(withFree, 'сеансе', 'сеансах', 'сеансах') : 'все сеансы распроданы';
+  document.getElementById('tUnav').textContent = (j.totals.unavailable || 0).toLocaleString('ru-RU');
+  document.getElementById('tSold').textContent = (j.totals.purchased || 0).toLocaleString('ru-RU');
+  document.getElementById('tTotal').textContent = (j.totals.total || 0).toLocaleString('ru-RU');
+  document.getElementById('tSess').textContent = j.sessions.length + ' ' + plural(j.sessions.length, 'сеанс', 'сеанса', 'сеансов');
+  const pct = j.totals.total ? (j.totals.purchased / j.totals.total * 100) : 0;
+  document.getElementById('tSoldPct').textContent = pct.toFixed(1).replace('.', ',') + '% всего';
+  document.getElementById('soldBar').style.width = pct.toFixed(1) + '%';
+  document.getElementById('lgSold').textContent = j.totals.purchased.toLocaleString('ru-RU');
+  document.getElementById('lgUnav').textContent = j.totals.unavailable.toLocaleString('ru-RU');
+  document.getElementById('lgFree').textContent = j.totals.available.toLocaleString('ru-RU');
+
+  // монитор
+  const m = j.monitor;
+  document.getElementById('mDot').className = 'dot ' + (m.ok ? 'on' : 'off');
+  document.getElementById('mText').textContent = 'Монитор 9 января: ' + (m.ok ? 'активен' : 'молчит');
+  document.getElementById('mPill').className = 'pill ' + (m.ok ? 'green' : 'red');
+  let det = 'последняя запись в логе — ' + fmtAgo(m.ageSec);
+  if (m.lastControl) {
+    const mm = m.lastControl.match(/^\[([^\]]+)\]\s*(.*)$/);
+    det += ' · последний контроль: ' + (mm ? mm[1].replace(/\.\d{4}/, '') + ' — ' + mm[2].replace('контроль ', '') : m.lastControl);
+  }
+  document.getElementById('mDetail').textContent = det;
+  document.getElementById('mAlerts').textContent = 'Уведомлений отправлено: ' + (m.alertsSent || 0) + (m.lastAlert ? ' · последнее: ' + m.lastAlert.replace(/^\[([^\]]+)\]\s*/, '$1 ') : '');
+  document.getElementById('mLog').textContent = m.lastLine || 'нет записей';
+
+  // 9 января
+  const watched = j.sessions.filter(s => s.watched);
+  document.getElementById('watched').innerHTML = watched.map(s => sessionCard(s, true)).join('');
+
+  // свободные
+  const free = j.sessions.filter(s => s.available > 0 && !s.watched);
+  document.getElementById('freeCount').textContent = free.length ? '— ' + free.length + ' ' + plural(free.length, 'сеанс', 'сеанса', 'сеансов') : '';
+  document.getElementById('freeWrap').innerHTML = free.length
+    ? '<div class="sessions">' + free.map(s => sessionCard(s, false)).join('') + '</div>'
+    : '<div class="empty">Свободных мест сейчас нет — монитор следит за 9 января и пришлёт уведомление.</div>';
+
+  // все сеансы
+  document.getElementById('allCount').textContent = '— ' + j.sessions.length;
+  document.getElementById('allRows').innerHTML = j.sessions.map(s =>
+    '<tr class="' + (s.watched ? 'watched' : '') + '"><td>' + shortDate(s.label) + (s.watched ? ' · под наблюдением' : '') + '</td>' +
+    '<td class="num">' + (s.available || '—') + '</td><td class="num">' + (s.unavailable || 0) + '</td><td class="num">' + (s.purchased || 0) + '</td></tr>').join('');
+
+  // шапка
+  lastFetch = Date.now();
+  const u = new Date(j.updatedAt);
+  document.getElementById('updated').textContent = 'данные: ' + u.toLocaleTimeString('ru-RU', { hour12: false }) + (j.cached ? ' (кэш)' : '');
+}
+
+function tick() {
+  if (!lastFetch) return;
+  const sec = Math.round((Date.now() - lastFetch) / 1000);
+  const next = Math.max(0, 20 - (sec % 20));
+  const dot = document.getElementById('liveDot');
+  const txt = document.getElementById('liveText');
+  if (state) {
+    dot.className = 'dot ' + (state.monitor && state.monitor.ok ? 'on' : 'off');
+    txt.textContent = 'обновлено ' + (sec < 2 ? 'только что' : sec + ' с назад') + ' · след. через ' + next + ' с';
+  }
+}
+
+async function load(force) {
+  const btn = document.getElementById('refresh');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/api/state' + (force ? '?force=1' : ''), { cache: 'no-store' });
+    state = await r.json();
+    render();
+    tick();
+  } catch (e) {
+    document.getElementById('updated').textContent = 'ошибка: ' + e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+load(false);
+setInterval(() => load(false), 20000);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

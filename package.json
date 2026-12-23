@@ -1,0 +1,13 @@
+{
+  "name": "novogodnyaya-akvatoriya-tickets",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Свободные билеты «Новогодняя акватория» (цирк, Минск) + статус монитора",
+  "main": "tickets-ui.js",
+  "scripts": {
+    "start": "node tickets-ui.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

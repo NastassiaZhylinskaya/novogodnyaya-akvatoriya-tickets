@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: novogodnyaya-akvatoriya-tickets
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node tickets-ui.js
+    envVars:
+      - key: NODE_VERSION
+        value: 20

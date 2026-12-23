@@ -290,6 +290,11 @@ const HTML = fs.readFileSync(path.join(__dirname, 'tickets-ui.html'), 'utf8');
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
+    if (url.pathname === '/api/ping') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('ok');
+      return;
+    }
     if (url.pathname === '/api/state') {
       const force = url.searchParams.has('force');
       const data = await getState(force);
@@ -311,7 +316,28 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Самопинг: на free-плане Render усыпляет сервис после ~15 мин без HTTP-запросов.
+// Раз в 5 минут сервис сам вызывает свой публичный URL (/api/ping).
+// Помогает только если Render считает такой запрос входящим — проверяется по логу монитора.
+function startSelfPing() {
+  const baseUrl = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+  if (process.env.SELF_PING !== '1' || !baseUrl) return;
+  const everyMs = Math.max(1, Number(process.env.SELF_PING_MIN || 5)) * 60 * 1000;
+  const ping = async () => {
+    try {
+      const r = await fetch(`${baseUrl}/api/ping`, { signal: AbortSignal.timeout(15000) });
+      if (process.env.DEBUG_PING === '1') console.log(`[${logTime()}] self-ping ${baseUrl}/api/ping -> ${r.status}`);
+    } catch (e) {
+      console.log(`[${logTime()}] self-ping ошибка: ${(e.cause && e.cause.message) || e.message}`);
+    }
+  };
+  setTimeout(ping, 30000);
+  setInterval(ping, everyMs);
+  console.log(`[${logTime()}] self-ping включён: каждые ${everyMs / 60000} мин -> ${baseUrl}/api/ping`);
+}
+
 server.listen(PORT, HOST, () => {
   console.log(`[${new Date().toLocaleString('ru-RU', { hour12: false })}] UI: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   if (MONITOR_ON) startMonitor();
+  startSelfPing();
 });
